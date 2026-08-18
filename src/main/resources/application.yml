@@ -1,0 +1,125 @@
+server:
+  address: 0.0.0.0
+  port: 9000
+  error:
+    whitelabel:
+      enabled: false
+    include-message: always
+    include-stacktrace: never
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/agendify_portfolio
+    username: agendify
+    password: agendify
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: false
+logging:
+  level:
+    root: INFO
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+agendify:
+  bootstrap:
+    enabled: true
+  auth:
+    token-secret: ${AGENDIFY_AUTH_SECRET:agendify-dev-secret}
+    token-days: 30
+    google:
+      enabled: true
+      client-id: ${GOOGLE_CLIENT_ID:${VITE_GOOGLE_CLIENT_ID:}}
+      token-info-base-url: https://oauth2.googleapis.com
+  cors:
+    allowed-origins: ${AGENDIFY_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  chatbot:
+    gemini:
+      enabled: true
+      base-url: https://generativelanguage.googleapis.com
+      api-key: ${GEMINI_API_KEY:${API_KEY_GEMINI:}}
+      model: gemini-2.0-flash
+  integrations:
+    n8n:
+      turno-confirmado-url: ${INTEGRATIONS_N8N_TURNO_CONFIRMADO_URL:http://0.0.0.0:5678/webhook/turno-confirmado}
+
+---
+# Perfil para deploy en Render. La datasource y el resto de la config
+# sensible se toman de variables de entorno (ver panel de Render).
+# El resto de las claves (auth, gemini, google, n8n) se heredan del
+# documento por defecto, que ya las lee desde el entorno.
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 1
+server:
+  port: ${PORT:9000}
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+agendify:
+  bootstrap:
+    enabled: ${AGENDIFY_BOOTSTRAP_ENABLED:false}
+  auth:
+    token-secret: ${AGENDIFY_AUTH_SECRET}
+  cors:
+    allowed-origins: ${AGENDIFY_CORS_ALLOWED_ORIGINS}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+  datasource:
+    url: jdbc:postgresql://postgres:5432/agendify_portfolio
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 1
+  jpa:
+    hibernate:
+      ddl-auto: validate
+agendify:
+  bootstrap:
+    enabled: true
+  auth:
+    token-secret: ${AGENDIFY_AUTH_SECRET:agendify-dev-secret}
+    token-days: 30
+    google:
+      enabled: true
+      client-id: ${GOOGLE_CLIENT_ID:${VITE_GOOGLE_CLIENT_ID:}}
+      token-info-base-url: https://oauth2.googleapis.com
+  chatbot:
+    gemini:
+      enabled: true
+      base-url: https://generativelanguage.googleapis.com
+      api-key: ${GEMINI_API_KEY:${API_KEY_GEMINI:}}
+      model: gemini-2.0-flash
+  integrations:
+    n8n:
+      turno-confirmado-url: ${INTEGRATIONS_N8N_TURNO_CONFIRMADO_URL:http://0.0.0.0:5678/webhook/turno-confirmado}
